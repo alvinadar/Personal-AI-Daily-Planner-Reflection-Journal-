@@ -13,7 +13,7 @@ genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 model = genai.GenerativeModel("gemini-2.5-pro")
 
 #Page SetUp 
-st.set_page_config(page_title="AI Daily Planner ",layout="centered")
+st.set_page_config(page_title="AI Daily Planner ",layout="wide")
 st.title("Personal AI Daily Planner & Reflection Journal")
 st.caption("Your AI daily companion")
 
@@ -68,3 +68,19 @@ Be warm, practical, and concise."""
                  save_entry("morning",task)
         else:
             st.warning("Please enter some tasks to get a plan!")
+
+with tab2:
+    st.subheader("How are you feeling?")
+    mood = st.slider("Mood Level",1,10,5,
+                     help = "1 = really low, 10 = amazing")
+    feeling_note = st.text_area("Anything on your mind? (optional)")
+
+    if st.button("Check in", key = "mood"):
+        with st.spinner("Reflecting..."):
+            prompt = f"""he user rated their mood {mood}/10. They added: "{feeling_note or 'nothing'}".
+
+Respond in under 100 words. Be warm and human. If mood is low (1-4), offer one gentle coping idea. If mid (5-7), offer encouragement. If high (8-10), celebrate with them.
+"""        
+            response = ask_gemini(prompt)
+            st.info(response)
+            save_entry("mood",feeling_note,mood)
