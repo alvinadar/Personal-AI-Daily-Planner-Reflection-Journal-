@@ -84,3 +84,26 @@ Respond in under 100 words. Be warm and human. If mood is low (1-4), offer one g
             response = ask_gemini(prompt)
             st.info(response)
             save_entry("mood",feeling_note,mood)
+
+with tab3:
+    st.subheader("Reflect on today")
+    reflection = st.text_area("How did today go ? ",
+                              placeholder = "What went wel? What was hard?")
+    if st.button("Reflect",key = "reflect"):
+        if reflection.strip():
+            with st.spinner("Reflecting..."):
+                prompt = f"""The user is journaling about their day:
+
+{reflection}
+
+In under 150 words:
+1. Highlight one win you noticed
+2. Gently name one struggle (if any)
+3. Suggest one small thing to try tomorrow
+
+Be kind, specific, and avoid clichés."""
+                response = ask_gemini(prompt)
+                st.success(response)
+                save_entry("evening",reflection)
+        else:
+            st.warning("Please write something to reflect on!")
