@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 load_dotenv()
 genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 #We need to define what model we want to use. 
-model = genai.GenerativeModel("gemini-2.5-pro")
+model = genai.GenerativeModel("gemini-2.5-flash")
 
 #Page SetUp 
 st.set_page_config(page_title="AI Daily Planner ",layout="wide")
@@ -107,3 +107,21 @@ Be kind, specific, and avoid clichés."""
                 save_entry("evening",reflection)
         else:
             st.warning("Please write something to reflect on!")
+
+with tab4:
+    st.subheader("Your Patterns")
+    if os.path.exists(DATA_FILE):#Check in your local file if the data file exists 
+        df = pd.read_csv(DATA_FILE)#We read the data file into a dataframe
+        mood_df = df[df["type"] == "mood"].copy()#We want to take olnly the mood entries to analyze the mood patterns
+
+        if not mood_df.empty:#If there are mood entiries we want to analyze them 
+            mood_df["date"] = pd.to_datetime(mood_df["date"])
+            #.line_chart(df.set_index())Streamlit will automatically use the dataframe index as the X-axis.
+            st.line_chart(mood_df.set_index("date")["mood"])
+            #metric draws a accual UI element on your screen
+            st.metric("Average mood", f"{mood_df['mood'].mean():.1f}/10")
+            st.metric("Entries logged", len(df))
+        else:
+            st.info("Log a few mood check-ins to see your trends here!")
+    else:
+        st.info("No journal entries yet.Start with the mirning tab!")
