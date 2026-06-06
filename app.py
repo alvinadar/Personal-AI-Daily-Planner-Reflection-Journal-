@@ -1,9 +1,10 @@
 import streamlit as st 
 import google.generativeai as genai
 import pandas as pd
-import os#Operating system library to access environment variables
+import os # Operating system library to access environment variables
 from datetime import datetime
 from dotenv import load_dotenv
+import mysql.connector
 
 
 #Load the API KEY from the .env file
@@ -17,22 +18,23 @@ st.set_page_config(page_title="AI Daily Planner ",layout="wide")
 st.title("Personal AI Daily Planner & Reflection Journal")
 st.caption("Your AI daily companion")
 
-#File for storing the daily plans and reflections
-DATA_FILE = "journal_data.csv"
-
-#Take the inputs from the journal and store them in a dataframe
-def save_entry(entry_type,content,mood = None):
-    """Create a new entry in the journal data file."""
-    new_row = pd.DataFrame([{
-        "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "type": entry_type,
-        "content": content,
-        "mood": mood
-    }])
-    if os.path.exists(DATA_FILE):#Checking for the file 
-        new_row.to_csv(DATA_FILE, mode="a", header=False, index=False)
-    else:
-        new_row.to_csv(DATA_FILE, index=False)
+#Save entry to MySQL database
+def save_entry(entry_type, content, mood=None):
+    """Insert a new entry into the MySQL database."""
+    conn = mysql.connector.connect(
+        host=os.getenv("DB_HOST"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME")
+    )
+    cursor = conn.cursor()
+    cursor.execute(
+        "INSERT INTO journal_entries (date, type, content, mood) VALUES (%s, %s, %s, %s)",
+        (datetime.now().strftime("%Y-%m-%d %H:%M"), entry_type, content, mood)
+    )
+    conn.commit()
+    cursor.close()
+    conn.close()
 
 #Function to send a prompt to the model and get a response
 def ask_gemini(prompt):
@@ -110,18 +112,24 @@ Be kind, specific, and avoid clichés."""
 
 with tab4:
     st.subheader("Your Patterns")
-    if os.path.exists(DATA_FILE):#Check in your local file if the data file exists 
-        df = pd.read_csv(DATA_FILE)#We read the data file into a dataframe
-        mood_df = df[df["type"] == "mood"].copy()#We want to take olnly the mood entries to analyze the mood patterns
+    try:
+        conn = mysql.connector.connect(
+            host=os.getenv("DB_HOST"),
+            user=os.getenv("DB_USER"),
+            password=os.getenv("DB_PASSWORD"),
+            database=os.getenv("DB_NAME")
+        )
+        df = pd.read_sql("SELECT * FROM journal_entries", conn)#Read all entries from the database
+        conn.close()
 
-        if not mood_df.empty:#If there are mood entiries we want to analyze them 
+        mood_df = df[df["type"] == "mood"].copy()#Take only mood entries to analyze
+
+        if not mood_df.empty:#If there are mood entries, show the chart
             mood_df["date"] = pd.to_datetime(mood_df["date"])
-            #.line_chart(df.set_index())Streamlit will automatically use the dataframe index as the X-axis.
             st.line_chart(mood_df.set_index("date")["mood"])
-            #metric draws a accual UI element on your screen
             st.metric("Average mood", f"{mood_df['mood'].mean():.1f}/10")
             st.metric("Entries logged", len(df))
         else:
             st.info("Log a few mood check-ins to see your trends here!")
-    else:
-        st.info("No journal entries yet.Start with the mirning tab!")
+    except Exception as e:
+        st.info("No journal entries yet. Start with the Morning tab!")

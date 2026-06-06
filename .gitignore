@@ -1,0 +1,21 @@
+# api key
+.env
+
+# python cache
+__pycache__/
+*.pyc
+
+# virtual env
+venv/
+
+# editor stuff
+.vscode/
+pyrightconfig.json
+
+# mac junk file
+.DS_Store
+
+# csv file
+journal_data.csv
+
+.claude
